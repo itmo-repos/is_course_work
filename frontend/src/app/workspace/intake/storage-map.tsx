@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useState } from 'react';
 import { useApp } from '@/components/providers';
 import { api, ApiError } from '@/lib/api.mjs';
@@ -6,14 +7,14 @@ import { useApiData } from '@/lib/use-api-data';
 import { BoxStatus, PlaceLabel } from '../batches/box-storage';
 import { Metrics } from '../metrics';
 
-const placeLabels = {
+export const placeLabels = {
   FREE: ['Свободно', 'Free'],
   RESERVED: ['Зарезервировано', 'Reserved'],
   OCCUPIED: ['Занято', 'Occupied'],
   UNSERVICEABLE: ['Неисправно', 'Out of service'],
 } satisfies Record<string, [string, string]>;
 
-function placeState(place: MappedPlace) {
+export function placeState(place: MappedPlace) {
   return place.serviceable ? place.occupancy : 'UNSERVICEABLE';
 }
 
@@ -21,11 +22,12 @@ function intakeCompleted(box: NonNullable<MappedPlace['box']>) {
   return box.batchStatus === 'PLACED' || box.batchStatus === 'PARTIALLY_PLACED';
 }
 
-function RackMap({ places, selected, disabled, onSelect }: {
+export function RackMap({ places, selected, disabled, onSelect, placeHref }: {
   places: MappedPlace[];
   selected?: MappedPlace;
-  disabled: boolean;
-  onSelect: (id: number | null) => void;
+  disabled?: boolean;
+  onSelect?: (id: number | null) => void;
+  placeHref?: (id: number) => string;
 }) {
   const { t } = useApp();
   const [rackNo, setRackNo] = useState<number | null>(null);
@@ -40,12 +42,12 @@ function RackMap({ places, selected, disabled, onSelect }: {
   }
 
   return <>
-    <div className="workspace-actions" role="group" aria-label={t('Стеллажи', 'Racks')}>
+    {!placeHref && <div className="workspace-actions" role="group" aria-label={t('Стеллажи', 'Racks')}>
       {racks.map(rack => <button key={rack} type="button" className="secondary storage-choice"
-        aria-pressed={rack === currentRack} disabled={disabled} onClick={() => { setRackNo(rack); onSelect(null); }}>
+        aria-pressed={rack === currentRack} disabled={disabled} onClick={() => { setRackNo(rack); onSelect?.(null); }}>
         {t('Стеллаж', 'Rack')} {rack}
       </button>)}
-    </div>
+    </div>}
     <div className="storage-shelves">
       {[...shelves].map(([shelf, rows]) => <div className="storage-shelf" key={shelf}>
         <strong>{t('Полка', 'Shelf')} {shelf}</strong>
@@ -53,9 +55,12 @@ function RackMap({ places, selected, disabled, onSelect }: {
           {rows.map(place => {
             const label = t(...placeLabels[placeState(place)]);
             const coordinates = `${t('Стеллаж', 'Rack')} ${currentRack}, ${t('полка', 'shelf')} ${shelf}, ${t('ряд', 'row')} ${place.rowNo}`;
-            return <button key={place.id} type="button" className="storage-cell" data-state={placeState(place)}
+            return placeHref ? <Link key={place.id} href={placeHref(place.id)} className="storage-cell"
+              data-state={placeState(place)} aria-label={coordinates + ' — ' + label} title={label}>
+              {place.rowNo}
+            </Link> : <button key={place.id} type="button" className="storage-cell" data-state={placeState(place)}
               aria-label={coordinates + ' — ' + label} title={label} aria-pressed={selected?.id === place.id}
-              disabled={disabled} onClick={() => { setRackNo(currentRack); onSelect(place.id); }}>
+              disabled={disabled} onClick={() => { setRackNo(currentRack); onSelect?.(place.id); }}>
               {place.rowNo}
             </button>;
           })}
@@ -70,10 +75,12 @@ function RackMap({ places, selected, disabled, onSelect }: {
   </>;
 }
 
-function ChamberStorage({ chambers }: { chambers: Chamber[] }) {
+type InitialPlace = { chamberId: number; placeId: number };
+
+function ChamberStorage({ chambers, initial }: { chambers: Chamber[]; initial?: InitialPlace }) {
   const { t } = useApp();
-  const [chamberId, setChamberId] = useState(() => (chambers.find(chamber => chamber.status === 'ACTIVE') ?? chambers[0]).id);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [chamberId, setChamberId] = useState(() => initial?.chamberId ?? (chambers.find(chamber => chamber.status === 'ACTIVE') ?? chambers[0]).id);
+  const [selectedId, setSelectedId] = useState<number | null>(initial?.placeId ?? null);
   const [source, setSource] = useState<{ boxId: number; label: string; place: MappedPlace; chamberCode: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -140,15 +147,7 @@ function ChamberStorage({ chambers }: { chambers: Chamber[] }) {
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
     {map.failed ? <p role="alert">{t('Не удалось загрузить карту камеры.', 'Could not load the chamber map.')}</p>
       : !chamber ? <p role="status">{t('Загрузка карты…', 'Loading map…')}</p> : <>
-        <p className="workspace-status" data-status={chamber.status}>{chamber.status === 'ACTIVE'
-          ? t('Камера активна', 'Chamber active') : t('Камера законсервирована', 'Chamber mothballed')}</p>
-        <Metrics items={[
-          { label: t('Всего мест', 'Total places'), value: chamber.summary.total },
-          { label: t('Доступно', 'Available'), value: chamber.summary.available },
-          { label: t('Зарезервировано', 'Reserved'), value: chamber.summary.reserved },
-          { label: t('Занято', 'Occupied'), value: chamber.summary.occupied },
-          { label: t('Неисправно', 'Out of service'), value: chamber.summary.unserviceable },
-        ]} />
+        <ChamberSummary chamber={chamber} />
         <div className="storage-grid">
           <section className="workspace-panel">
             <h3>{chamber.code} — {chamber.name}</h3>
@@ -159,16 +158,10 @@ function ChamberStorage({ chambers }: { chambers: Chamber[] }) {
           <section className="workspace-panel">
             <h3>{selected ? t('Выбранное место', 'Selected place') : t('Выберите место на карте', 'Select a place on the map')}</h3>
             {selected && <>
-              <dl className="workspace-facts">
-                <div><dt>{t('Координаты', 'Coordinates')}</dt><dd><PlaceLabel place={{ ...selected, chamberCode: chamber.code }} /></dd></div>
-                <div><dt>{t('Статус места', 'Place status')}</dt><dd>{t(...placeLabels[selected.occupancy])}
-                  {!selected.serviceable && <> · {t('Неисправно', 'Out of service')}</>}</dd></div>
-                {box && <>
-                  <div><dt>{t('Коробка', 'Box')}</dt><dd>{boxLabel} <BoxStatus status={box.status} /></dd></div>
-                  <div><dt>{t('Партия', 'Batch')}</dt><dd>{box.batchNumber}</dd></div>
-                  <div><dt>{t('Депозитор', 'Depositor')}</dt><dd>{box.depositorName}</dd></div>
-                </>}
-              </dl>
+              <PlaceFacts place={selected} chamberCode={chamber.code} />
+              <p><Link href={`/workspace/storage/${chamberId}/${selected.rackNo}/${selected.id}`}>
+                {t('Открыть карточку места', 'Open place details')}
+              </Link></p>
               {source && <button type="button" disabled={pending || !selected.available}
                 onClick={() => save(source.boxId, selected)}>{t('Назначить новое место', 'Assign new place')}</button>}
               {!source && box && canMove &&
@@ -187,7 +180,38 @@ function ChamberStorage({ chambers }: { chambers: Chamber[] }) {
   </>;
 }
 
-export function StorageMap() {
+export function ChamberSummary({ chamber }: { chamber: ChamberMap }) {
+  const { t } = useApp();
+  return <>
+    <p className="workspace-status" data-status={chamber.status}>{chamber.status === 'ACTIVE'
+      ? t('Камера активна', 'Chamber active') : t('Камера законсервирована', 'Chamber mothballed')}</p>
+    <Metrics items={[
+      { label: t('Всего мест', 'Total places'), value: chamber.summary.total },
+      { label: t('Доступно', 'Available'), value: chamber.summary.available },
+      { label: t('Зарезервировано', 'Reserved'), value: chamber.summary.reserved },
+      { label: t('Занято', 'Occupied'), value: chamber.summary.occupied },
+      { label: t('Неисправно', 'Out of service'), value: chamber.summary.unserviceable },
+    ]} />
+  </>;
+}
+
+export function PlaceFacts({ place, chamberCode }: { place: MappedPlace; chamberCode: string }) {
+  const { t } = useApp();
+  const box = place.box;
+  const boxLabel = box?.barcode ?? (box ? t('Коробка ', 'Box ') + box.seqNo : '');
+  return <dl className="workspace-facts">
+    <div><dt>{t('Координаты', 'Coordinates')}</dt><dd><PlaceLabel place={{ ...place, chamberCode }} /></dd></div>
+    <div><dt>{t('Статус места', 'Place status')}</dt><dd>{t(...placeLabels[place.occupancy])}
+      {!place.serviceable && <> · {t('Неисправно', 'Out of service')}</>}</dd></div>
+    {box && <>
+      <div><dt>{t('Коробка', 'Box')}</dt><dd>{boxLabel} <BoxStatus status={box.status} /></dd></div>
+      <div><dt>{t('Партия', 'Batch')}</dt><dd>{box.batchNumber}</dd></div>
+      <div><dt>{t('Депозитор', 'Depositor')}</dt><dd>{box.depositorName}</dd></div>
+    </>}
+  </dl>;
+}
+
+export function StorageMap({ initial }: { initial?: InitialPlace }) {
   const { t } = useApp();
   const chambers = useApiData<Chamber[]>('/curator/chambers?includeInactive=true');
   return <section>
@@ -196,7 +220,7 @@ export function StorageMap() {
       <p>{t('Не удалось загрузить камеры.', 'Could not load chambers.')}</p>
       <button className="secondary" type="button" onClick={chambers.reload}>{t('Повторить', 'Retry')}</button>
     </div> : !chambers.data ? <p role="status">{t('Загрузка камер…', 'Loading chambers…')}</p>
-      : chambers.data.length ? <ChamberStorage chambers={chambers.data} />
+      : chambers.data.length ? <ChamberStorage chambers={chambers.data} initial={initial} />
         : <p>{t('Камер пока нет.', 'There are no chambers yet.')}</p>}
   </section>;
 }

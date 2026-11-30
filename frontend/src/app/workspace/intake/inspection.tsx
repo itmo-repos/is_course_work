@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useApp } from '@/components/providers';
 import { api, ApiError } from '@/lib/api.mjs';
@@ -195,7 +196,9 @@ export function Inspection() {
           <h3>{selected ? selected.barcode ?? t('Коробка ', 'Box ') + selected.seqNo : t('Выберите коробку', 'Select a box')}</h3>
           {selected?.storagePlace && <p><strong>{selected.status === 'AWAITING_PLACEMENT'
             ? t('Зарезервированное место', 'Reserved place') : t('Место хранения', 'Storage place')}</strong><br />
-            <PlaceLabel place={selected.storagePlace} /></p>}
+            <Link href={`/workspace/storage/${selected.storagePlace.chamberId}/${selected.storagePlace.rackNo}/${selected.storagePlace.id}`}>
+              <PlaceLabel place={selected.storagePlace} />
+            </Link></p>}
           {selected?.writeOffReason && <p><strong>{t('Причина списания', 'Reason for write-off')}</strong><br />
             {selected.writeOffReason}</p>}
           {inspecting && selected?.status === 'AWAITING_PLACEMENT' &&

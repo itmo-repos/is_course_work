@@ -432,6 +432,10 @@
   height: 15px;
 }
 
+a.storage-cell {
+  text-decoration: none;
+}
+
 .storage-cell[aria-pressed="true"],
 .workspace-content .storage-choice[aria-pressed="true"] {
   border-color: var(--color-link);
