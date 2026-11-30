@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useApp } from '@/components/providers';
 import { ApiError, api } from '@/lib/api.mjs';
 import type { StoredBox } from '@/lib/types';
 import { useApiData } from '@/lib/use-api-data';
 import { BoxStatus, PlaceLabel } from '../batches/box-storage';
+import { SessionDateForm, type SessionSummary, sessionStatusLabels } from './session-date-form';
 
 const labels = {
   SUBMITTED: ['Подана', 'Submitted'],
@@ -22,6 +24,10 @@ export type Withdrawal = {
   depositorName: string;
   status: keyof typeof labels;
   desiredDate: string;
+  session: SessionSummary | null;
+  submittedAt: string;
+  curatorDecisionAt: string | null;
+  adminDecisionAt: string | null;
   reason: string;
   rejectionReason: string | null;
   boxes: Pick<StoredBox, 'id' | 'seqNo' | 'barcode' | 'status' | 'storagePlace'>[];
@@ -137,6 +143,14 @@ export function RequestDetails({ scope, id, onUpdated }: {
           № {box.seqNo}{box.barcode && ' · ' + box.barcode}{' '}<BoxStatus status={box.status} />
           {box.storagePlace && <> · <PlaceLabel place={box.storagePlace} /></>}
         </li>)}</ul>
+        {data.session && <p>
+          {t('Сессия выдачи', 'Handover session')} · {data.session.plannedDate} · {t(...sessionStatusLabels[data.session.status])}
+          {scope === 'curator' && <> · <Link href={`/workspace/withdrawals/sessions/${data.session.id}`}>
+            {t('Открыть сессию', 'Open session')}
+          </Link></>}
+        </p>}
+        {scope === 'curator' && data.status === 'APPROVED' && !data.session &&
+          <SessionDateForm date={data.desiredDate} path={path + '/sessions'} onSaved={reload} />}
         <Decision key={data.status} request={data} scope={scope} path={path} onUpdated={updated} />
       </>}
   </section>;

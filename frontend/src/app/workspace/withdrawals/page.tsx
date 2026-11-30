@@ -14,7 +14,7 @@ function Requests({ scope }: { scope: Scope }) {
   const { data, failed, reload } = useApiData<Withdrawal[]>(path);
   const [selected, setSelected] = useState<number>();
   const [pendingOnly, setPendingOnly] = useState(true);
-  const pending = scope === 'admin' ? ['LEGAL_APPROVAL'] : ['SUBMITTED', 'CURATOR_REVIEW'];
+  const pending = scope === 'admin' ? ['LEGAL_APPROVAL'] : ['SUBMITTED', 'CURATOR_REVIEW', 'APPROVED'];
   const rows = data?.filter(row => scope === 'depositors/me' || !pendingOnly || pending.includes(row.status));
 
   function updated(request: Withdrawal) {
@@ -29,7 +29,8 @@ function Requests({ scope }: { scope: Scope }) {
       <div className="workspace-actions">
         {scope !== 'depositors/me' && <label>
           <input type="checkbox" checked={pendingOnly} onChange={event => setPendingOnly(event.target.checked)} />
-          {' '}{t('Только ожидающие решения', 'Pending decisions only')}
+          {' '}{scope === 'curator' ? t('Только заявки в работе', 'Active requests only')
+            : t('Только ожидающие решения', 'Pending decisions only')}
         </label>}
         <button className="secondary" onClick={reload}>{t('Обновить список', 'Refresh list')}</button>
       </div>

@@ -56,7 +56,8 @@ export function RackMap({ places, selected, disabled, onSelect, placeHref }: {
             const label = t(...placeLabels[placeState(place)]);
             const coordinates = `${t('Стеллаж', 'Rack')} ${currentRack}, ${t('полка', 'shelf')} ${shelf}, ${t('ряд', 'row')} ${place.rowNo}`;
             return placeHref ? <Link key={place.id} href={placeHref(place.id)} className="storage-cell"
-              data-state={placeState(place)} aria-label={coordinates + ' — ' + label} title={label}>
+              data-state={placeState(place)} aria-current={selected?.id === place.id ? 'location' : undefined}
+              aria-label={coordinates + ' — ' + label} title={label}>
               {place.rowNo}
             </Link> : <button key={place.id} type="button" className="storage-cell" data-state={placeState(place)}
               aria-label={coordinates + ' — ' + label} title={label} aria-pressed={selected?.id === place.id}
