@@ -14,6 +14,7 @@ import ru.ifmo.is.backend.security.AuthPrincipal;
 import ru.ifmo.is.backend.services.AccessJournalService;
 import ru.ifmo.is.backend.services.VaultPassService;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/security")
@@ -42,6 +43,11 @@ public class SecurityAccessController {
     @PostMapping("/passes/{id}/revoke")
     public PassView revoke(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
         return passes.revoke(principal, id);
+    }
+
+    @GetMapping("/chambers")
+    public List<AccessChamberView> chambers(@AuthenticationPrincipal AuthPrincipal principal) {
+        return journal.chambers(principal);
     }
 
     @PostMapping("/access-events") @ResponseStatus(HttpStatus.CREATED)

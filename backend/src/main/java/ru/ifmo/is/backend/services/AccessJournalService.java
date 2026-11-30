@@ -18,6 +18,7 @@ import ru.ifmo.is.backend.security.AuthPrincipal;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +30,14 @@ public class AccessJournalService {
     private final ChamberRepository chambers;
     private final AccessService access;
     private final EntityManager entityManager;
+
+    public List<AccessChamberView> chambers(AuthPrincipal principal) {
+        access.requireAnyRole(principal, RoleCode.SECURITY, RoleCode.ADMIN);
+        return chambers.findAllByOrderByCodeAsc().stream()
+                .map(chamber -> new AccessChamberView(
+                        chamber.getId(), chamber.getCode(), chamber.getName(), chamber.getStatus()))
+                .toList();
+    }
 
     @Transactional
     public AccessEventView record(AuthPrincipal principal, AccessEventRequest request) {
