@@ -9,6 +9,9 @@ import type { Batch } from '@/lib/types';
 import { useApiData } from '@/lib/use-api-data';
 import { Metrics } from '../metrics';
 import { BatchContents } from '../batches/batch-contents';
+import { DeliveryQueue } from './delivery-queue';
+import { Inspection } from './inspection';
+import { StorageMap } from './storage-map';
 
 function ReviewBatch({ batch, onDecision, reload }: {
   batch: Batch;
@@ -103,6 +106,31 @@ function ReviewQueue() {
   );
 }
 
+function IntakeWorkspace() {
+  const { t } = useApp();
+  const [view, setView] = useState<'review' | 'delivery' | 'inspection' | 'storage'>('review');
+  return <>
+    <div className="workspace-tabs" role="group" aria-label={t('Разделы приёма', 'Intake sections')}>
+      <button type="button" aria-pressed={view === 'review'} onClick={() => setView('review')}>
+        {t('Согласование', 'Review')}
+      </button>
+      <button type="button" aria-pressed={view === 'delivery'} onClick={() => setView('delivery')}>
+        {t('Доставка и приём', 'Delivery and intake')}
+      </button>
+      <button type="button" aria-pressed={view === 'inspection'} onClick={() => setView('inspection')}>
+        {t('Досмотр и размещение', 'Inspection and placement')}
+      </button>
+      <button type="button" aria-pressed={view === 'storage'} onClick={() => setView('storage')}>
+        {t('Карта камер', 'Chamber map')}
+      </button>
+    </div>
+    {view === 'review' && <ReviewQueue />}
+    {view === 'delivery' && <DeliveryQueue />}
+    {view === 'inspection' && <Inspection />}
+    {view === 'storage' && <StorageMap />}
+  </>;
+}
+
 export default function Intake() {
   const { t, user, authLoading } = useApp();
   return (
@@ -110,7 +138,7 @@ export default function Intake() {
       <PageHeader title={t('Приём и склад', 'Intake and storage')} />
       {authLoading ? <p role="status">{t('Загрузка…', 'Loading…')}</p>
         : !user ? <Link href="/login">{t('Войти в систему', 'Sign in')}</Link>
-        : user.roles.includes('CURATOR') ? <ReviewQueue key={user.id} />
+        : user.roles.includes('CURATOR') ? <IntakeWorkspace key={user.id} />
         : <p>{t('Раздел доступен кураторам.', 'This section is available to curators.')}</p>}
     </>
   );

@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.ifmo.is.backend.dto.batch.BatchIdentificationView;
 import ru.ifmo.is.backend.dto.pass.IssuedPass;
 import ru.ifmo.is.backend.dto.storage.ChamberView;
+import ru.ifmo.is.backend.dto.storage.IntakePlanView;
 import ru.ifmo.is.backend.dto.storage.IntakeSessionView;
 import ru.ifmo.is.backend.dto.storage.StoragePlaceView;
 import ru.ifmo.is.backend.dto.storage.StoredBoxView;
@@ -24,6 +25,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -143,6 +145,23 @@ public class IntakeService {
         IntakeSession session = sessions.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Сессия приёма не найдена"));
         return sessionView(session);
+    }
+
+    public Optional<IntakePlanView> curatorPlan(AuthPrincipal principal, Long batchId) {
+        access.requireRole(principal, RoleCode.CURATOR);
+        return planFor(batchAccess.find(batchId));
+    }
+
+    public Optional<IntakePlanView> ownPlan(AuthPrincipal principal, Long batchId) {
+        return planFor(batchAccess.owned(principal, batchId));
+    }
+
+    private Optional<IntakePlanView> planFor(Batch batch) {
+        return sessions.findByBatch_Id(batch.getId()).map(session -> {
+            Chamber chamber = session.getChamber();
+            return new IntakePlanView(session.getId(), chamber.getId(), chamber.getCode(), chamber.getName(),
+                    session.getPlannedDate(), session.getStatus());
+        });
     }
 
     public List<ChamberView> listChambers(AuthPrincipal principal, boolean includeInactive) {

@@ -11,6 +11,7 @@ import ru.ifmo.is.backend.dto.batch.BatchIdentificationView;
 import ru.ifmo.is.backend.dto.common.ReasonRequest;
 import ru.ifmo.is.backend.dto.storage.ChamberMapView;
 import ru.ifmo.is.backend.dto.storage.ChamberView;
+import ru.ifmo.is.backend.dto.storage.IntakePlanView;
 import ru.ifmo.is.backend.dto.storage.IntakeSessionRequest;
 import ru.ifmo.is.backend.dto.storage.IntakeSessionView;
 import ru.ifmo.is.backend.dto.storage.StoragePlaceRequest;
@@ -53,6 +54,12 @@ public class CuratorIntakeController {
                                @Valid @RequestBody IntakeSessionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
                 .body(service.createSession(principal, id, request.chamberId(), request.plannedDate()));
+    }
+
+    @GetMapping("/batches/{id}/intake-plan")
+    public ResponseEntity<IntakePlanView> plan(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
+        return service.curatorPlan(principal, id).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PatchMapping("/intake-sessions/{id}")

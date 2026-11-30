@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ifmo.is.backend.dto.batch.BatchData;
 import ru.ifmo.is.backend.dto.batch.BatchView;
+import ru.ifmo.is.backend.dto.storage.IntakePlanView;
 import ru.ifmo.is.backend.dto.storage.StoredBoxView;
 import ru.ifmo.is.backend.security.AuthPrincipal;
 import ru.ifmo.is.backend.services.BatchService;
@@ -42,6 +43,12 @@ public class DepositorBatchController {
     @GetMapping("/{id}/boxes")
     public List<StoredBoxView> boxes(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
         return intakeService.ownBoxes(principal, id);
+    }
+
+    @GetMapping("/{id}/intake-plan")
+    public ResponseEntity<IntakePlanView> plan(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
+        return intakeService.ownPlan(principal, id).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping("/{id}")

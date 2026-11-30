@@ -1,17 +1,28 @@
 import { useApp } from '@/components/providers';
-import type { Batch } from '@/lib/types';
+import type { Batch, StoredBox } from '@/lib/types';
+import { BoxStatus, PlaceLabel } from './box-storage';
 
-export function BatchContents({ batch, showBarcodes = false }: { batch: Batch; showBarcodes?: boolean }) {
+export function BatchContents({ batch, showBarcodes = false, storedBoxes = [] }: {
+  batch: Batch;
+  showBarcodes?: boolean;
+  storedBoxes?: StoredBox[];
+}) {
   const { t } = useApp();
   return (
     <>
-      {batch.boxes.map(box => (
-        <section key={box.id}>
+      {batch.boxes.map(box => {
+        const storedBox = storedBoxes.find(item => item.id === box.id);
+        return <section key={box.id}>
           <h3>{t('Коробка', 'Box')} {box.seqNo}</h3>
           {showBarcodes && box.barcode && <p>
             <a href={`/api/depositors/me/batches/${batch.id}/boxes/${box.id}/barcode`}>
               {t('Скачать штрихкод', 'Download barcode')} {box.barcode} (SVG)
             </a>
+          </p>}
+          {storedBox && <p className="box-storage">
+            <BoxStatus status={storedBox.status} />
+            {storedBox.status === 'PLACED' && storedBox.storagePlace &&
+              <span><PlaceLabel place={storedBox.storagePlace} /></span>}
           </p>}
           <table>
             <thead><tr>
@@ -25,8 +36,8 @@ export function BatchContents({ batch, showBarcodes = false }: { batch: Batch; s
               <td>{sample.seedQuantity}</td><td>{sample.note || '—'}</td>
             </tr>)}</tbody>
           </table>
-        </section>
-      ))}
+        </section>;
+      })}
     </>
   );
 }

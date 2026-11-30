@@ -4,10 +4,39 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
 import { useApp } from '@/components/providers';
-import type { Batch } from '@/lib/types';
+import type { Batch, IntakePlan, StoredBox } from '@/lib/types';
 import { useApiData } from '@/lib/use-api-data';
 import { BatchContents } from '../batch-contents';
 import { BatchStatus } from '../batch-status';
+
+function BatchIntakePlan({ id }: { id: number }) {
+  const { t } = useApp();
+  const { data, failed, reload } = useApiData<IntakePlan | undefined>('/depositors/me/batches/' + id + '/intake-plan');
+  return <section className="workspace-panel">
+    <h2>{t('План приёма', 'Intake plan')}</h2>
+    {failed ? <div role="alert">
+      <p>{t('Не удалось загрузить план приёма.', 'Could not load the intake plan.')}</p>
+      <button onClick={reload}>{t('Повторить', 'Retry')}</button>
+    </div> : data === null ? <p role="status">{t('Загрузка плана…', 'Loading plan…')}</p>
+      : !data ? <p>{t('Приём пока не запланирован.', 'Intake has not been scheduled yet.')}</p>
+      : <dl className="workspace-facts batch-facts">
+        <div><dt>{t('Дата приёма', 'Intake date')}</dt><dd>{data.plannedDate}</dd></div>
+        <div><dt>{t('Камера приёма', 'Intake chamber')}</dt><dd>{data.chamberCode} — {data.chamberName}</dd></div>
+      </dl>}
+  </section>;
+}
+
+function StoredBatchContents({ batch }: { batch: Batch }) {
+  const { t } = useApp();
+  const boxes = useApiData<StoredBox[]>('/depositors/me/batches/' + batch.id + '/boxes');
+  return <>
+    {boxes.failed ? <div role="alert">
+      <p>{t('Не удалось загрузить места хранения.', 'Could not load storage locations.')}</p>
+      <button type="button" onClick={boxes.reload}>{t('Повторить', 'Retry')}</button>
+    </div> : !boxes.data && <p role="status">{t('Загрузка мест хранения…', 'Loading storage locations…')}</p>}
+    <BatchContents batch={batch} showBarcodes storedBoxes={boxes.data ?? []} />
+  </>;
+}
 
 function BatchDetails({ id }: { id: string }) {
   const { t } = useApp();
@@ -29,10 +58,17 @@ function BatchDetails({ id }: { id: string }) {
             <div><dt>{t('Количество коробок', 'Box count')}</dt><dd>{data.boxCount}</dd></div>
             <div><dt>{t('Образцов', 'Samples')}</dt><dd>{data.boxes.reduce((sum, box) => sum + box.samples.length, 0)}</dd></div>
             <div><dt>{t('Статус', 'Status')}</dt><dd><BatchStatus status={data.status} /></dd></div>
+            {data.trackingNumber && <div><dt>{t('Трек-номер', 'Tracking number')}</dt><dd>{data.trackingNumber}</dd></div>}
           </dl>
           {data.rejectionReason && <p>{t('Причина отклонения', 'Reason for rejection')} — {data.rejectionReason}</p>}
         </section>
-        <section id="boxes"><h2>{t('Список коробок', 'List of boxes')}</h2><BatchContents batch={data} showBarcodes /></section>
+        {data.status !== 'FORMED' && data.status !== 'REJECTED' && <BatchIntakePlan id={data.id} />}
+        <section id="boxes">
+          <h2>{t('Список коробок', 'List of boxes')}</h2>
+          {['INSPECTION', 'PLACED', 'PARTIALLY_PLACED', 'WRITTEN_OFF'].includes(data.status)
+            ? <StoredBatchContents batch={data} />
+            : <BatchContents batch={data} showBarcodes />}
+        </section>
       </>}
   </>;
 }
