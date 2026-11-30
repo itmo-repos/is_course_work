@@ -108,6 +108,7 @@ export default function Admin() {
         : user.roles.includes('ADMIN') ? <div key={user.id}>
           <div className="workspace-tabs">
             <a href="#applications">{t('Регистрация организаций', 'Organization registration')}</a>
+            <Link href="/workspace/withdrawals">{t('Заявки на изъятие', 'Withdrawal requests')}</Link>
             <a href="#agreements">{t('Проверка договоров', 'Agreement review')}</a>
           </div>
           <ApplicationQueue /><ContractQueue />

@@ -125,6 +125,7 @@ function IntakeWorkspace() {
       </button>
     </div>
     {view === 'review' && <ReviewQueue />}
+    <Link href="/workspace/withdrawals">{t('Заявки на изъятие', 'Withdrawal requests')}</Link>
     {view === 'delivery' && <DeliveryQueue />}
     {view === 'inspection' && <Inspection />}
     {view === 'storage' && <StorageMap />}
