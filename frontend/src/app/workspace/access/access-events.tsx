@@ -5,7 +5,7 @@ import { useApp } from '@/components/providers';
 import { api } from '@/lib/api.mjs';
 import { useApiData } from '@/lib/use-api-data';
 import { chamberLabel, dateInput, statusOf, type AccessChamber, type AccessEvent, type PageData } from './access-data';
-import { Pagination } from './pagination';
+import { Pagination } from '../pagination';
 
 function EventTable({ events, chambers, details = false }: {
   events: AccessEvent[]; chambers: AccessChamber[]; details?: boolean;

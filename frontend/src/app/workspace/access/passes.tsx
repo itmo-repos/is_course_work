@@ -5,7 +5,7 @@ import { useApp } from '@/components/providers';
 import { api } from '@/lib/api.mjs';
 import { useApiData } from '@/lib/use-api-data';
 import { chamberLabel, dateInput, statusOf, type AccessChamber, type IssuedPass, type PageData, type Pass } from './access-data';
-import { Pagination } from './pagination';
+import { Pagination } from '../pagination';
 
 const labels: Record<Pass['status'], [string, string]> = {
   ACTIVE: ['Активен', 'Active'], EXPIRED: ['Истёк', 'Expired'], REVOKED: ['Отозван', 'Revoked'],

@@ -45,6 +45,7 @@ function ReviewBatch({ batch, onDecision, reload }: {
     <details>
       <summary>{t('Открыть состав', 'View contents')}</summary>
       <BatchContents batch={batch} />
+      <p><Link href={'/workspace/batches/' + batch.id + '/history'}>{t('История партии', 'Batch history')}</Link></p>
       <button disabled={disabled} onClick={() => decide('confirm')}>{t('Подтвердить партию', 'Confirm batch')}</button>
       <form className="form" onSubmit={reject}>
         <label htmlFor={'batch-reason-' + batch.id}>{t('Причина отклонения', 'Reason for rejection')}</label>

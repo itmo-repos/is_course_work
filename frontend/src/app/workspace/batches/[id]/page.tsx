@@ -51,6 +51,7 @@ function BatchDetails({ id }: { id: string }) {
         <div className="workspace-tabs">
           <a href="#batch-info">{t('Общая информация', 'Overview')}</a>
           <a href="#boxes">{t('Коробки', 'Boxes')} ({data.boxCount})</a>
+          <Link href={'/workspace/batches/' + data.id + '/history'}>{t('История партии', 'Batch history')}</Link>
         </div>
         <section className="workspace-panel" id="batch-info">
           <dl className="workspace-facts batch-facts">

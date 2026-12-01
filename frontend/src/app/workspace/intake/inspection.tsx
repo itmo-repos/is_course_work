@@ -166,6 +166,7 @@ export function Inspection() {
             <div><dt>{t('Камера приёма', 'Intake chamber')}</dt><dd>{details.plan.chamberCode} — {details.plan.chamberName}</dd></div>
           </>}
         </dl>
+        <p><Link href={'/workspace/batches/' + details.batch.batchId + '/history'}>{t('История партии', 'Batch history')}</Link></p>
         {canStart && <button type="button" disabled={pending || stale} onClick={() => save(
           barcodePath(barcode) + '/arrive', { method: 'POST' },
           t('Не удалось начать досмотр. Обновите данные и проверьте дату приёма и наличие мест в камере.',

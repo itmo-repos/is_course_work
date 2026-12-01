@@ -12,6 +12,7 @@ const destinations: Destination[] = [
   { href: '/catalog', ru: 'Каталог', en: 'Catalog' },
   { href: '/register', ru: 'Регистрация', en: 'Registration' },
   { href: '/workspace', ru: 'Личный кабинет', en: 'Workspace', visible: Boolean },
+  { href: '/workspace/notifications', ru: 'Уведомления', en: 'Notifications', visible: Boolean },
   { href: '/workspace/batches', ru: 'Мои партии', en: 'My batches', visible: user => user?.type === 'DEPOSITOR' },
   { href: '/workspace/withdrawals', ru: 'Изъятия', en: 'Withdrawals', visible: user => user?.type === 'DEPOSITOR' || hasRole('ADMIN', 'CURATOR')(user) },
   { href: '/workspace/intake', ru: 'Приём и склад', en: 'Intake and storage', visible: hasRole('CURATOR') },

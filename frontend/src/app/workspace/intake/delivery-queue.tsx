@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Fragment, useState, type FormEvent } from 'react';
 import { useApp } from '@/components/providers';
 import { api } from '@/lib/api.mjs';
@@ -57,6 +58,7 @@ function DeliveryDetails({ batch, onSaved }: { batch: Batch; onSaved: (batch: Ba
         <div><dt>{t('Статус', 'Status')}</dt><dd><BatchStatus status={batch.status} /></dd></div>
         <div><dt>{t('Трек-номер', 'Tracking number')}</dt><dd>{batch.trackingNumber || '—'}</dd></div>
       </dl>
+      <p><Link href={'/workspace/batches/' + batch.id + '/history'}>{t('История партии', 'Batch history')}</Link></p>
       {batch.status !== 'ARRIVED' && <DeliveryStatusForm key={batch.status} batch={batch} onSaved={onSaved} />}
       <IntakePlanEditor batch={batch} />
     </section>

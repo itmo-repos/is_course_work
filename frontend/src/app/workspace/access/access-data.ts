@@ -1,9 +1,8 @@
 import { ApiError } from '@/lib/api.mjs';
 import type { Chamber } from '@/lib/types';
+export type { PageData } from '@/lib/types';
 
 export type AccessChamber = Pick<Chamber, 'id' | 'code' | 'name' | 'status'>;
-
-export type PageData<T> = { items: T[]; total: number; page: number; size: number };
 
 export type AccessEvent = {
   id: number;

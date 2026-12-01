@@ -20,6 +20,7 @@ const labels = {
 
 export type Withdrawal = {
   id: number;
+  batchId: number;
   batchNumber: string;
   depositorName: string;
   status: keyof typeof labels;
@@ -129,7 +130,9 @@ export function RequestDetails({ scope, id, onUpdated }: {
       : !data ? <p role="status">{t('Загрузка…', 'Loading…')}</p>
       : <>
         <dl className="workspace-facts">
-          <div><dt>{t('Партия', 'Batch')}</dt><dd>{data.batchNumber}</dd></div>
+          <div><dt>{t('Партия', 'Batch')}</dt><dd>
+            <Link href={'/workspace/batches/' + data.batchId + (scope === 'depositors/me' ? '' : '/history')}>{data.batchNumber}</Link>
+          </dd></div>
           <div><dt>{t('Депозитор', 'Depositor')}</dt><dd>{data.depositorName}</dd></div>
           <div><dt>{t('Статус', 'Status')}</dt><dd><RequestStatus status={data.status} /></dd></div>
           <div><dt>{t('Желаемая дата', 'Desired date')}</dt><dd>{data.desiredDate}</dd></div>
