@@ -17,6 +17,7 @@ type Notification = {
   read: boolean;
   createdAt: string;
   batchId: number | null;
+  chamberId: number | null;
 };
 
 const typeLabels: Record<Notification['type'], [string, string]> = {
@@ -30,6 +31,9 @@ function notificationLink(item: Notification, user: User) {
   const depositor = user.type === 'DEPOSITOR';
   const admin = user.roles.includes('ADMIN');
   const curator = user.roles.includes('CURATOR');
+  if (item.type === 'CLIMATE_ALERT' && item.chamberId && (admin || user.roles.includes('ENGINEER'))) {
+    return '/workspace/climate/' + item.chamberId;
+  }
   if (item.type === 'CONTRACT') return depositor ? '/workspace' : admin ? '/workspace/admin' : null;
   if (item.type === 'WITHDRAWAL' && (depositor || admin || curator)) return '/workspace/withdrawals';
   if (item.type === 'BATCH' && item.batchId && (depositor || admin || curator)) {

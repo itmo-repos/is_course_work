@@ -618,3 +618,26 @@ a.storage-cell {
   color: var(--color-info);
   background: var(--color-info-bg);
 }
+.workspace-content .climate-facts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.climate-facts .climate-bound {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.workspace-status.climate-alert {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.climate-filter {
+  align-items: end;
+}
+
+.climate-filter label,
+.climate-field {
+  display: grid;
+  gap: 6px;
+}
