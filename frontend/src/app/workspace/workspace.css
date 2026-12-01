@@ -657,3 +657,26 @@ a.storage-cell {
 .employee-access {
   margin-top: 18px;
 }
+.report-filters {
+  align-items: end;
+}
+
+.report-field {
+  display: grid;
+  gap: 6px;
+}
+
+.report-summary {
+  margin: 18px 0 8px;
+}
+
+.report-table {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.report-details {
+  min-width: 13em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
