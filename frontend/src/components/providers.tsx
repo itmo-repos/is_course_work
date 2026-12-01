@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { api, ApiError } from '@/lib/api.mjs';
 import type { User } from '@/lib/types';
 
@@ -18,6 +19,7 @@ type AppState = {
 const AppContext = createContext<AppState | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
+  const path = usePathname();
   const [lang, setLang] = useState<Language>('ru');
   const [user, updateUser] = useState<User | null>(null);
   const [session, setSession] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -38,6 +40,37 @@ export function Providers({ children }: { children: ReactNode }) {
       });
     return () => controller.abort();
   }, [session]);
+
+  useEffect(() => {
+    if (user?.type !== 'EMPLOYEE' || !path.startsWith('/workspace')) return;
+    const employee = user;
+    let controller: AbortController | undefined;
+
+    function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      api.request('/auth/me', { signal })
+        .then((current: User) => {
+          if (signal.aborted) return;
+          if (employee.roles.length !== current.roles.length || employee.roles.some(role => !current.roles.includes(role))) {
+            updateUser(previous => previous === employee ? current : previous);
+          }
+        })
+        .catch(error => {
+          if (!signal.aborted && error instanceof ApiError && error.status === 401) {
+            updateUser(previous => previous === employee ? null : previous);
+          }
+        });
+    }
+
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('focus', refresh);
+    };
+  }, [path, user]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { api } from '@/lib/api.mjs';
+import { roleLabels } from '@/lib/employee-roles';
 import { navigationFor } from '@/lib/navigation';
 import { SessionNotice } from './page-header';
 import { useApp } from './providers';
@@ -80,13 +81,6 @@ function PublicHeader({ path }: { path: string }) {
     </header>
   );
 }
-
-const roleLabels: Record<string, [string, string]> = {
-  ADMIN: ['Администратор', 'Administrator'],
-  CURATOR: ['Курирующий сотрудник', 'Curator'],
-  ENGINEER: ['Инженер', 'Engineer'],
-  SECURITY: ['Сотрудник охраны', 'Security officer'],
-};
 
 function WorkspaceShell({ children, path }: { children: ReactNode; path: string }) {
   const { t, user, lang } = useApp();

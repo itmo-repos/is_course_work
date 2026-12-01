@@ -110,6 +110,7 @@ export default function Admin() {
             <a href="#applications">{t('Регистрация организаций', 'Organization registration')}</a>
             <Link href="/workspace/withdrawals">{t('Заявки на изъятие', 'Withdrawal requests')}</Link>
             <a href="#agreements">{t('Проверка договоров', 'Agreement review')}</a>
+            <Link href="/workspace/admin/employees">{t('Сотрудники и роли', 'Employees and roles')}</Link>
           </div>
           <ApplicationQueue /><ContractQueue />
         </div>
