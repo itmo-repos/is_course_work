@@ -17,6 +17,31 @@ stop() {
     rm -f "$APP_DIR/backend.pid"
 }
 
+stop_frontend() {
+    pid=$(sockstat -l -4 | awk -v user="$(id -un)" '
+        $1 == user && $2 == "node" && $6 == "127.0.0.1:46702" { print $3; exit }
+    ')
+    [ -n "$pid" ] || return 0
+
+    # Останавливаем Next.js только из каталога развёртываний Seedbank.
+    cwd=$(procstat -f "$pid" | awk '$3 == "cwd" { print $NF; exit }')
+    case "$cwd" in
+        "$HOME"/seedbank-frontend/*) ;;
+        *) return 0 ;;
+    esac
+
+    kill "$pid"
+    for attempt in 1 2 3 4 5; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            echo "Frontend stopped"
+            return 0
+        fi
+        sleep 1
+    done
+    echo "Frontend did not stop (PID $pid)" >&2
+    return 1
+}
+
 case "$ACTION" in
     clean-db|reset-db)
         set -a
@@ -48,6 +73,7 @@ case "$ACTION" in
     stop)
         stop
         echo "Backend stopped"
+        stop_frontend
         ;;
     restart)
         [ -r "$ENV_FILE" ] || { echo "Create $ENV_FILE with the backend settings first" >&2; exit 1; }

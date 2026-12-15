@@ -2,7 +2,7 @@
 // publishHelios - собрать и загрузить JAR, управляющий скрипт и SQL на Helios
 // deployHelios  - выполнить publishHelios и перезапустить backend на Helios
 // statusHelios  - показать состояние процесса backend на Helios
-// stopHelios    - остановить backend на Helios
+// stopHelios    - остановить backend и frontend на Helios
 // cleanDbHelios - пересоздать таблицы и перезапустить backend
 // resetDbHelios - пересоздать таблицы с тестовыми данными и перезапустить backend
 
@@ -94,8 +94,13 @@ tasks.register('deployHelios') {
 ['statusHelios': 'status', 'stopHelios': 'stop'].each { taskName, action ->
     tasks.register(taskName) {
         group = 'deployment'
-        description = "${action.capitalize()} the backend process on Helios."
+        description = action == 'stop' ? 'Stops Seedbank backend and frontend on Helios.'
+                : 'Shows the backend status on Helios.'
         doLast {
+            if (action == 'stop') {
+                run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", "${rootProject.projectDir}/helios-control.sh",
+                     "${helios}:${heliosDir}/helios-control.sh"])
+            }
             ssh("sh '${heliosDir}/helios-control.sh' ${action}")
         }
     }
