@@ -1,7 +1,7 @@
 // ./gradlew
 // publishHelios - собрать и загрузить JAR, управляющий скрипт и SQL на Helios
-// deployHelios  - выполнить publishHelios и перезапустить backend на Helios
-// statusHelios  - показать состояние процесса backend на Helios
+// deployHelios  - собрать, загрузить и запустить backend и frontend на Helios
+// statusHelios  - показать состояние backend и frontend на Helios
 // stopHelios    - остановить backend и frontend на Helios
 // cleanDbHelios - пересоздать таблицы и перезапустить backend
 // resetDbHelios - пересоздать таблицы с тестовыми данными и перезапустить backend
@@ -58,50 +58,74 @@ tasks.named('test') {
 def helios = 'helios'
 def heliosDir = '/home/studs/s467669/seedbank-backend'
 def sshConfig = "${System.getProperty('user.home')}/.ssh/config"
-def run = { List command ->
-    def process = new ProcessBuilder(command.collect { it.toString() }).redirectErrorStream(true).start()
+def run = { List command, File input = null ->
+    def builder = new ProcessBuilder(command.collect { it.toString() }).redirectErrorStream(true)
+    if (input != null) {
+        builder.redirectInput(input)
+    }
+    def process = builder.start()
     process.inputStream.withReader { reader -> reader.eachLine { line -> println(line) } }
     if (process.waitFor() != 0) throw new GradleException("Command failed: ${command[0]}")
 }
 def ssh = { String command -> run(['ssh', '-F', sshConfig, helios, command]) }
 
+def upload = { source, destination ->
+    run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", source, "${helios}:${destination}"])
+}
+def uploadControl = {
+    upload(rootProject.file('helios-control.sh'), "${heliosDir}/helios-control.sh")
+}
+def uploadBackend = { String jarDestination ->
+    ssh("mkdir -p '${heliosDir}/sql'")
+    upload(tasks.named('bootJar').get().archiveFile.get().asFile, jarDestination)
+    uploadControl()
+    upload("${rootProject.projectDir.parent}/sql/", "${heliosDir}/sql/")
+}
+
 tasks.register('publishHelios') {
     group = 'deployment'
     description = 'Builds and copies the backend JAR and SQL scripts to Helios.'
     dependsOn tasks.named('bootJar')
-
     doLast {
-        def jarFile = tasks.named('bootJar').get().archiveFile.get().asFile
-        ssh("mkdir -p '${heliosDir}/sql'")
-        run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", jarFile, "${helios}:${heliosDir}/backend.jar"])
-        run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", "${rootProject.projectDir}/helios-control.sh",
-             "${helios}:${heliosDir}/helios-control.sh"])
-        run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", "${rootProject.projectDir.parent}/sql/",
-             "${helios}:${heliosDir}/sql/"])
+        uploadBackend("${heliosDir}/backend.jar")
+    }
+}
+
+def frontendDir = rootProject.file('../frontend')
+def standaloneDir = new File(frontendDir, '.next/standalone')
+tasks.register('buildHeliosFrontend') {
+    group = 'build'
+    description = 'Builds the standalone Next.js release for Helios.'
+    doLast {
+        run(['npm', '--prefix', frontendDir, 'ci'])
+        run(['env', 'SEEDBANK_STANDALONE=1', 'BACKEND_URL=http://127.0.0.1:46701',
+             'npm', '--prefix', frontendDir, 'run', 'build'])
     }
 }
 
 tasks.register('deployHelios') {
     group = 'deployment'
-    description = 'Publishes and restarts the backend on Helios.'
-    dependsOn tasks.named('publishHelios')
+    description = 'Builds, publishes and starts both Seedbank services on Helios.'
+    dependsOn tasks.named('bootJar'), tasks.named('buildHeliosFrontend')
 
     doLast {
-        ssh("sh '${heliosDir}/helios-control.sh' restart")
+        def release = "release-${UUID.randomUUID()}"
+        def remoteRelease = "seedbank-frontend/${release}"
+        ssh("mkdir -p '${remoteRelease}/.next/static' '${remoteRelease}/public'")
+        upload("${standaloneDir}/", "${remoteRelease}/")
+        upload("${frontendDir}/.next/static/", "${remoteRelease}/.next/static/")
+        upload("${frontendDir}/public/", "${remoteRelease}/public/")
+        uploadBackend("${heliosDir}/${release}.jar")
+        ssh("lockf -kt 0 '${heliosDir}/deploy.lock' sh '${heliosDir}/helios-control.sh' deploy '${release}'")
     }
 }
 
 ['statusHelios': 'status', 'stopHelios': 'stop'].each { taskName, action ->
     tasks.register(taskName) {
         group = 'deployment'
-        description = action == 'stop' ? 'Stops Seedbank backend and frontend on Helios.'
-                : 'Shows the backend status on Helios.'
+        description = "${action.capitalize()} both Seedbank services on Helios."
         doLast {
-            if (action == 'stop') {
-                run(['rsync', '-a', '-e', "ssh -F ${sshConfig}", "${rootProject.projectDir}/helios-control.sh",
-                     "${helios}:${heliosDir}/helios-control.sh"])
-            }
-            ssh("sh '${heliosDir}/helios-control.sh' ${action}")
+            run(['ssh', '-F', sshConfig, helios, "sh -s -- ${action}"], rootProject.file('helios-control.sh'))
         }
     }
 }
