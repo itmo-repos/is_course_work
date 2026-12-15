@@ -41,7 +41,7 @@ export default function ClimatePage() {
     <PageHeader title={t('Климат', 'Climate')} />
     {authLoading ? <p role="status">{t('Загрузка…', 'Loading…')}</p>
       : !user ? <Link href="/login">{t('Войти', 'Sign in')}</Link>
-      : user.roles.some(role => role === 'ENGINEER' || role === 'ADMIN') ? <Chambers key={user.id} />
+      : user.roles.some(role => role === 'ENGINEER' || role === 'ADMIN' || role === 'CURATOR') ? <Chambers key={user.id} />
       : <p>{t('У вас нет доступа к разделу.', 'You do not have access to this section.')}</p>}
   </>;
 }

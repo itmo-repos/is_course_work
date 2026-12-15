@@ -3,6 +3,7 @@ package ru.ifmo.is.backend.security;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -43,6 +44,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/curator/**").hasRole("CURATOR")
+                        .requestMatchers(HttpMethod.GET, "/api/engineer/chambers", "/api/engineer/chambers/**")
+                        .hasAnyRole("ENGINEER", "ADMIN", "CURATOR")
                         .requestMatchers("/api/engineer/**").hasAnyRole("ENGINEER", "ADMIN")
                         .requestMatchers("/api/security/**").hasAnyRole("SECURITY", "ADMIN")
                         .anyRequest().authenticated())

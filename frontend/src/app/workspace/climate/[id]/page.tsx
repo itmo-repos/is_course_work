@@ -77,7 +77,7 @@ export default function ChamberClimatePage() {
   const { id } = useParams<{ id: string }>();
   const { user, authLoading, t } = useApp();
   const admin = user?.roles.includes('ADMIN') ?? false;
-  if (user && (admin || user.roles.includes('ENGINEER'))) {
+  if (user && (admin || user.roles.includes('ENGINEER') || user.roles.includes('CURATOR'))) {
     return <ChamberDetails key={user.id + ':' + id} id={id} admin={admin} />;
   }
   return <>

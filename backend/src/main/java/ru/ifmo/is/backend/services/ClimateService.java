@@ -40,7 +40,7 @@ public class ClimateService {
     private final EntityManager entityManager;
 
     public List<ChamberClimateView> chambers(AuthPrincipal principal) {
-        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN);
+        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN, RoleCode.CURATOR);
         List<ChamberClimateView> result = new ArrayList<>();
         for (Chamber chamber : chambers.findAllByOrderByCodeAsc()) {
             result.add(view(chamber));
@@ -49,7 +49,7 @@ public class ClimateService {
     }
 
     public ChamberClimateView current(AuthPrincipal principal, Long chamberId) {
-        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN);
+        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN, RoleCode.CURATOR);
         return view(findChamber(chamberId));
     }
 
@@ -74,7 +74,7 @@ public class ClimateService {
 
     public PageView<ClimateReadingView> history(AuthPrincipal principal, Long chamberId, OffsetDateTime from,
                                                OffsetDateTime to, int page, int size) {
-        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN);
+        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN, RoleCode.CURATOR);
         validatePeriod(from, to);
         findChamber(chamberId);
         Page<ClimateReading> result = readings.findByChamber_IdAndMeasuredAtBetweenOrderByMeasuredAtAsc(
@@ -83,7 +83,7 @@ public class ClimateService {
     }
 
     public byte[] csv(AuthPrincipal principal, Long chamberId, OffsetDateTime from, OffsetDateTime to) {
-        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN);
+        access.requireAnyRole(principal, RoleCode.ENGINEER, RoleCode.ADMIN, RoleCode.CURATOR);
         validatePeriod(from, to);
         findChamber(chamberId);
         StringBuilder csv = new StringBuilder("\uFEFFchamberId,measuredAt,temperature,humidity\r\n");
